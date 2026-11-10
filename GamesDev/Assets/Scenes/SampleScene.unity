@@ -613,7 +613,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: 150b771c021f45d48873c0d8caddd485, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 0}
+      objectReference: {fileID: 9100000, guid: ecf1778c0ba099e489f666d4ed494ac6, type: 2}
     - target: {fileID: 5866666021909216657, guid: 150b771c021f45d48873c0d8caddd485, type: 3}
       propertyPath: m_AnimatePhysics
       value: 0
@@ -897,7 +897,7 @@ MonoBehaviour:
   player: {fileID: 1919650814}
   speed: 2
   detectionRange: 50
-  stoppingDistance: 0.5
+  stoppingDistance: 0
   animator: {fileID: 960852820}
 --- !u!95 &960852820 stripped
 Animator:
