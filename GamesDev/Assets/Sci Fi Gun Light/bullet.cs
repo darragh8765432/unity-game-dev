@@ -23,6 +23,7 @@ public class bullet : MonoBehaviour
     {
         bulletsLeft = magazineSize;
         readyToShoot = true;
+        allowInvoke = true;
     }
 
     private void Update()
