@@ -1,11 +1,12 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class gunpickup : MonoBehaviour
 {
-    public projectilegun gunScript;
-    public rigidboy rb;
-    public Boxcolliider coll;
-    public Trandform player, gunContainer, fpsCam;
+    public bullet gunScript;
+    public Rigidbody rb;
+    public BoxCollider coll;
+    public Transform player, gunContainer, fpsCam;
 
     public float pickuprange;
     public float dropforwardforce, dropupwardforce;
@@ -13,57 +14,45 @@ public class gunpickup : MonoBehaviour
     public bool equipped;
     public static bool slotfull;
 
-    public void Update()
+    private void Update()
     {
-        //cheack if player is in range and "E" is pressed
-        vetctor3 distancetoplayer = player.position - Transform.position
-        if (!equipped && distancetolayer.magnitude <= pickuprange && input.getkeydown(keycode.E)&& !slotfull) pcikup();
+        Vector3 distanceToPlayer = player.position - transform.position;
 
-        // drop if equipped and "Q" is pressed
-        if (equipped && input.getkeydown(keycode.Q)) drop():
+        if (!equipped && !slotfull && distanceToPlayer.magnitude <= pickuprange &&
+            Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            Pickup();
+        }
 
+        if (equipped && Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame)
+            Drop();
     }
 
-    private void pickup()
+    private void Pickup()
     {
         equipped = true;
         slotfull = true;
 
-        //make rigidboy kinematic and boxcollider a trigger 
-        rb.iskinematic = true;
-        coll.istrigger = true;
+        rb.isKinematic = true;
+        coll.isTrigger = true;
+        gunScript.enabled = true;
 
-        //enable script 
-        gunScript.enable = true;
-
+        transform.SetParent(gunContainer);
+        transform.localPosition = Vector3.zero;
+        transform.localRotation = Quaternion.identity;
     }
 
-    private void drop()
+    private void Drop()
     {
         equipped = false;
         slotfull = false;
 
-        //make rigidboy not kinematic and boxcollider normal
-        rb.iskinematic = false;
-        coll.istrigger = false;
+        transform.SetParent(null);
+        rb.isKinematic = false;
+        coll.isTrigger = false;
+        gunScript.enabled = false;
 
-        //disable script 
-        gunScript.enable = false;
-
-
-    }
-
-
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
+        rb.AddForce(fpsCam.forward * dropforwardforce, ForceMode.Impulse);
+        rb.AddForce(fpsCam.up * dropupwardforce, ForceMode.Impulse);
     }
 }

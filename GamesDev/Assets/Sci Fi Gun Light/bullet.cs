@@ -1,156 +1,114 @@
+using TMPro;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class bullet : MonoBehaviour
 {
-    //bullet
-    public GameObject bullet;
+    public GameObject bulletPrefab;
+    public float shootForce, upwardForce;
+    public float timeBetweenShooting, spread, reloadTime, timeBetweenShots;
+    public int magazineSize, bulletsPerTap;
+    public bool allowButtonHold;
 
-    //bullet force 
-    pblic float o, upwardforce;
+    private int bulletsLeft, bulletsShot;
+    private bool shooting, readyToShoot, reloading;
 
-    //gun stats 
-    pblic float timebetweenshooting, spread, reloadtime, timebetweenshots;
-    public int magazinesize, bulletspertap;
-    pblic bool allowbuttonhold;
+    public Camera fpsCam;
+    public Transform attackPoint;
+    public GameObject muzzleFlash;
+    public TextMeshProUGUI ammunitionDisplay;
+    public bool allowInvoke = true;
 
-    int bullestsleft, bullestsshot;
-
-    //bolls
-    bool shooting readytoshoot, reloading;
-
-    //refrence
-    public camera fpsCam;
-    public Trandform attackpoint;
-
-    //graphics
-    public GameObject muzzleflash;
-    public text meshproUGUI ammunitiondisplay;
-
-    
-    //bug fixing 
-    public bool allowinvoke =true;
-
-    private void awake()
+    private void Awake()
     {
-        //make sure magazine is full
-        bulletsleft = magazinesize;
-        readytoshoot = true;
-
+        bulletsLeft = magazineSize;
+        readyToShoot = true;
     }
 
-    private void update()
+    private void Update()
     {
-        myinput();
+        MyInput();
+
+        if (ammunitionDisplay != null && bulletsPerTap > 0)
+            ammunitionDisplay.SetText($"{bulletsLeft / bulletsPerTap} / {magazineSize / bulletsPerTap}");
     }
 
-    private void myinput()
+    private void MyInput()
     {
-        //check if allowed to hold down button and take corresponding input 
-        if (allowbuttionhold) shooting = input.getkey(keycode.mouse0);
-        else shooting = input.getkeydown(keycode.mouse0);
+        shooting = Mouse.current != null &&
+            (allowButtonHold
+                ? Mouse.current.leftButton.isPressed
+                : Mouse.current.leftButton.wasPressedThisFrame);
 
-        //reload
-        if (input.getkeydown(keycode.r) && bulletsleft < magazinesize && !reloading) reload();
-        //reload automatically when trying to shoot without bullets
-        if (readytoshoot && shooting && !reloading && bullestsleft <= 0) reload();
+        if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame &&
+            bulletsLeft < magazineSize && !reloading)
+            Reload();
 
-        //shooting
-        if (readytoshoot && shooting && !reloading && bullestsleft > 0)
+        if (readyToShoot && shooting && !reloading && bulletsLeft <= 0)
+            Reload();
+
+        if (readyToShoot && shooting && !reloading && bulletsLeft > 0)
         {
-            //set bullest shot to 0 
-            bullestsshot = 0;
-
-            shot();
+            bulletsShot = 0;
+            Shoot();
         }
-
     }
 
-    private void shoot()
+    private void Shoot()
     {
-        readytoshoot = false;
+        readyToShoot = false;
 
-        //find the exact hit position using raycast 
-        ray ray = fpsCam.viewportpointtoray(new vector3(0.5f, 0.5f, 0))
-        raycast hit;
+        Ray ray = fpsCam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        Vector3 targetPoint;
 
-        //check if ray hits something 
-        vector3 targetpoint;
-        if (physics.raycast(ray, out hit))
-            targetpoint = hit.point;
+        if (Physics.Raycast(ray, out RaycastHit hit))
+            targetPoint = hit.point;
         else
-            targetpoint = ray.getpoint(75);
-        
-        //calculate direction from attackpoint to targetpoint
-        vector3 directionwithoutspread = targetpoint - attackpoint.position;
+            targetPoint = ray.GetPoint(75f);
 
-        //calculate spread
-        float X = random.range(-spread, spread)
-        float Y = random.range(-spread, spread)
+        Vector3 directionWithoutSpread = targetPoint - attackPoint.position;
+        float x = Random.Range(-spread, spread);
+        float y = Random.Range(-spread, spread);
+        Vector3 directionWithSpread = directionWithoutSpread + new Vector3(x, y, 0f);
 
-        //calculate new direction with spread 
-        vector3 directionwithoutspread = directionwithoutspread + new vector3(X, Y, 0)
+        GameObject currentBullet = Instantiate(bulletPrefab, attackPoint.position, Quaternion.identity);
+        currentBullet.transform.forward = directionWithSpread.normalized;
 
-        //instantiate bullet 
-        GameObject currentbullet = instantiate(bullet, attackpoint.position, quaternion.identity);
+        Rigidbody bulletRigidbody = currentBullet.GetComponent<Rigidbody>();
+        bulletRigidbody.AddForce(directionWithSpread.normalized * shootForce, ForceMode.Impulse);
+        bulletRigidbody.AddForce(fpsCam.transform.up * upwardForce, ForceMode.Impulse);
 
-        //rotate bullet to shoot direction 
-        currentbullet.Trandform.forward = directionwithoutspread.normalized;
+        if (muzzleFlash != null)
+            Instantiate(muzzleFlash, attackPoint.position, Quaternion.identity);
 
-        //add forces to bullet 
-        currentbullet.getcomponent<rigidboy>().addforce(directionwithoutspread.normalized * shootforce, forceMode.Impulse);
-         currentbullet.getcomponent<rigidboy>().addforce(fpscam.transform.up * upwardforce, forceMode.Impulse);
+        bulletsLeft--;
+        bulletsShot++;
 
-
-
-        bullestsleft--;
-        bullestsshot++;
-
-        //invoke resetshot function (if not already invoked)
-        if (allowinvoke)
+        if (allowInvoke)
         {
-            invoke("resetshot", timebetweenshots);
-            allowinvoke = false;
+            Invoke(nameof(ResetShot), timeBetweenShooting);
+            allowInvoke = false;
         }
 
-        //if more than one bullets per tap make sure to repeat shoot function
-        if (bullestsshot < bulletspertap && bullestsleft > 0)
-        {
-            invoke("shoot", timebetweenshots);
-        }
+        if (bulletsShot < bulletsPerTap && bulletsLeft > 0)
+            Invoke(nameof(Shoot), timeBetweenShots);
     }
 
-    private void resetshot()
+    private void ResetShot()
     {
-        //allow shooting and invoking again
-        readytoshoot = true;
-        allowinvoke = true;
+        readyToShoot = true;
+        allowInvoke = true;
     }
 
-    private void reload()
+    private void Reload()
     {
         reloading = true;
-        invoke("reloadfinished", reloadtime);
+        Invoke(nameof(ReloadFinished), reloadTime);
     }
 
-    private void reloadfinished()
+    private void ReloadFinished()
     {
-        //fill magazine 
-        bullestsleft = magazinesize;
+        bulletsLeft = magazineSize;
         reloading = false;
-    }
-
-
-
-
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
     }
 }
