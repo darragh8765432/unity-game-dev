@@ -63,7 +63,17 @@ public class bullet : MonoBehaviour
         Vector3 targetPoint;
 
         if (Physics.Raycast(ray, out RaycastHit hit))
+        {
             targetPoint = hit.point;
+
+            EnemyHealth enemyHealth =
+                hit.collider.GetComponentInParent<EnemyHealth>();
+
+            if (enemyHealth != null)
+            {
+                enemyHealth.TakeDamage(5);
+            }
+        }
         else
             targetPoint = ray.GetPoint(75f);
 
